@@ -12,6 +12,10 @@ suspend fun <T> McServerLib.suspendSync(entity: Entity, task: () -> T): T =
 suspend fun <T> McServerLib.suspendSync(location: Location, task: () -> T): T =
     scheduler.runTaskAt(location.toServerPos3d(this), task).await()
 
+fun McServerLib.runSync(location: Location, task: () -> Unit) {
+    scheduler.runTaskAt(location.toServerPos3d(this), task)
+}
+
 private fun Location.toServerPos3d(minecraftServer: McServerLib) =
     ServerPos3d(
         minecraftServer.getWorld(world),

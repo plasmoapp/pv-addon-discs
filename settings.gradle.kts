@@ -28,7 +28,7 @@ stonecutter {
     centralScript = "build.gradle.kts"
 
     create("nms") {
-        versions("1.21", "1.21.3", "1.21.5", "26.3")
+        versions("1.21", "1.21.3", "1.21.5", "26.3", "26.4")
         vcsVersion = "1.21"
     }
 }

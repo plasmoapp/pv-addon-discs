@@ -24,6 +24,7 @@ import su.plo.voice.api.logging.DebugLogger
 import su.plo.voice.api.server.PlasmoVoiceServer
 import su.plo.voice.api.server.audio.line.ServerSourceLine
 import su.plo.voice.api.server.event.config.VoiceServerConfigReloadedEvent
+import su.plo.voice.discs.block.JukeboxHelper
 import su.plo.voice.discs.command.CommandHandler
 import su.plo.voice.discs.command.subcommand.BurnCommand
 import su.plo.voice.discs.command.subcommand.CancelCommand
@@ -85,6 +86,14 @@ class DiscsPlugin : JavaPlugin() {
         } as GoatHornHelper
     }
 
+    private val jukeboxHelper: JukeboxHelper by lazy {
+        if (Bukkit.getServer().getMinecraftVersionInt() >= 260400) {
+            su.plo.voice.discs.v26_4.JukeboxHelperImpl()
+        } else {
+            su.plo.voice.discs.v1_21.JukeboxHelperImpl()
+        }
+    }
+
     private val goatHornManager by lazy { GoatHornManager() }
 
     private lateinit var audioPlayerManager: PlasmoAudioPlayerManager
@@ -109,6 +118,7 @@ class DiscsPlugin : JavaPlugin() {
                         single<JavaPlugin> { this@DiscsPlugin }
                         factory<DebugLogger> { debugLogger }
                         single<DiscHelper> { discHelper }
+                        single<JukeboxHelper> { jukeboxHelper }
                     }
                 )
             }.koin

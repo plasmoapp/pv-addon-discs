@@ -12,6 +12,8 @@ class DiscEjectCause : DiscCancellationCause("Disc was ejected from a jukebox")
 
 class DiscPullCause : DiscCancellationCause("Disc was pulled from a jukebox using minecart with hopper")
 
+class DiscPlaylistStopCause : DiscCancellationCause("Playlist jukebox stopped playing the disc")
+
 sealed class HornCancellationCause(message: String) : CancellationException(message)
 
 class HornReplaceCause : HornCancellationCause("Replaced with a new track")
