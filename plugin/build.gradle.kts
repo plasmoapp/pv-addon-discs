@@ -70,13 +70,12 @@ tasks {
         javaLauncher = project.javaToolchains.launcherFor {
             languageVersion = JavaLanguageVersion.of(25)
         }
-        minecraftVersion("26.3")
-        systemProperty("plasmovoice.alpha.disableversioncheck", "true")
+        minecraftVersion("26.4")
 
         downloadPlugins {
-            modrinth("plasmo-voice", "paper-2.2.0-beta.2")
-            modrinth("pv-addon-lavaplayer-lib", "1.2.3")
-            modrinth("packetevents", "2.14.0+spigot")
+            modrinth("plasmo-voice", "paper-${libs.versions.pv.asProvider().get()}")
+            modrinth("pv-addon-lavaplayer-lib", libs.versions.pv.lavaplayer.get())
+            modrinth("packetevents", "${libs.versions.packet.events.get()}+spigot")
         }
     }
 
