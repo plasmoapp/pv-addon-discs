@@ -1,4 +1,3 @@
-- Added support for `26.3`.
-- LavaPlayer debug logs are now logged into server log file when `debug` is enabled in the config.
-- Fixed `/disc erase` with goat horns not restoring vanilla tooltips on `1.21.5+`.
-- Fixed "zip file closed" errors on server shutdown while disc or goat horn is playing.
+- Dropped support for Minecraft versions below `1.21`.
+- Added support for `26.4` jukebox playlists.
+- Added `/disc reload` command to reload the addon config without `/vreload`.
