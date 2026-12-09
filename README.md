@@ -34,6 +34,8 @@ The addon can stream audio from various sources instead of saving audio files on
 
 `/disc cancel [player]` – Cancel user's goat horn playback. You need `pv.addon.discs.cancel.other` permission to cancel for others.
 
+`/disc reload` – Reload the addon config.
+
 ## Permissions
 
 Commands are only available to OP by default:
@@ -47,6 +49,8 @@ Commands are only available to OP by default:
 `pv.addon.discs.cancel` – Command to cancel goat horn playback
 
 `pv.addon.discs.cancel.other` – Command to cancel goat horn playback for the other player
+
+`pv.addon.discs.reload` – Command to reload addon config
 
 `pv.addon.discs.burn.burnable_check_bypass` – If enabled in a config, you can only burn special discs. This permission allows you to bypass this check
 

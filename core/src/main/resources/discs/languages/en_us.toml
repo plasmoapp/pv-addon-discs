@@ -28,6 +28,7 @@ loading = "Loading..."
 erase = "&aCustom audio erased"
 burn = "&aDisc burned. Label: %s"
 canceled = "&aTrack canceled"
+reload = "&aConfig reloaded"
 
 [server.pv.addon.discs.format]
 search_entry = "&e%1$s &7by %2$s"

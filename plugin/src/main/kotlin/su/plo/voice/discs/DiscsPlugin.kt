@@ -29,6 +29,7 @@ import su.plo.voice.discs.command.CommandHandler
 import su.plo.voice.discs.command.subcommand.BurnCommand
 import su.plo.voice.discs.command.subcommand.CancelCommand
 import su.plo.voice.discs.command.subcommand.EraseCommand
+import su.plo.voice.discs.command.subcommand.ReloadCommand
 import su.plo.voice.discs.command.subcommand.SearchCommand
 import su.plo.voice.discs.crafting.BurnableDiscCraft
 import su.plo.voice.discs.crafting.BurnableHornCraft
@@ -143,6 +144,7 @@ class DiscsPlugin : JavaPlugin() {
             .addSubCommand(::EraseCommand)
             .addSubCommand(::SearchCommand)
             .addSubCommand(::CancelCommand)
+            .addSubCommand { ReloadCommand(::loadConfig) }
 
         val command = getCommand("disc") ?: throw Exception("Command not found")
 

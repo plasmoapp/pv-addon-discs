@@ -10,8 +10,6 @@ import su.plo.slib.api.command.McCommandSource
 import su.plo.slib.api.permission.PermissionDefault
 import su.plo.voice.api.server.PlasmoVoiceServer
 import su.plo.voice.discs.utils.PluginKoinComponent
-import su.plo.voice.discs.utils.extend.asPlayer
-import su.plo.voice.discs.utils.extend.asVoicePlayer
 import su.plo.voice.discs.utils.extend.registerBukkit
 import java.util.concurrent.ConcurrentHashMap
 
@@ -45,23 +43,16 @@ class CommandHandler: CommandExecutor, TabCompleter, PluginKoinComponent {
 
     override fun onCommand(sender: CommandSender, command: Command, label: String, arguments: Array<out String>): Boolean {
 
-        val voicePlayer = sender.asPlayer()?.asVoicePlayer(voiceServer) ?: run {
+        val subCommand = arguments.getOrNull(0)?.let { subCommands[it] } ?: run {
+            voiceServer.minecraftServer.commandManager
+                .getCommandSource(sender)
+                .sendMessage(unknownCommandComponent)
             return false
         }
 
-        val subCommand = arguments.getOrNull(0) ?: run {
-            voicePlayer.instance.sendMessage(unknownCommandComponent)
-            return false
-        }
+        subCommand.execute(sender, arguments)
 
-        subCommands[subCommand]?.let {
-            it.execute(sender, arguments)
-            return true
-        }
-
-        voicePlayer.instance.sendMessage(unknownCommandComponent)
-
-        return false
+        return true
     }
 
     override fun onTabComplete(
