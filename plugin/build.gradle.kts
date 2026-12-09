@@ -18,12 +18,11 @@ dependencies {
     api(libs.pv.lavaplayer)
 
     shadow(project(":core")) { isTransitive = false }
-    shadow(project(":nms:1.19.4", "shadow")) { isTransitive = false }
-    shadow(project(":nms:1.20.6", "shadow")) { isTransitive = false }
+    shadow(project(":nms:1.21", "shadow")) { isTransitive = false }
     shadow(project(":nms:1.21.3", "shadow")) { isTransitive = false }
     shadow(project(":nms:1.21.5", "shadow")) { isTransitive = false }
     shadow(project(":nms:26.3", "shadow")) { isTransitive = false }
-    compileOnly(libs.paper.v11605)
+    compileOnly(libs.paper.v12100)
 
     shadow(platform(libs.koin.bom)) {
         exclude("org.jetbrains.kotlin")
@@ -73,7 +72,7 @@ tasks {
         systemProperty("plasmovoice.alpha.disableversioncheck", "true")
 
         downloadPlugins {
-            modrinth("plasmo-voice", "spigot-2.1.17")
+            modrinth("plasmo-voice", "paper-2.2.0-beta.2")
             modrinth("pv-addon-lavaplayer-lib", "1.2.3")
             modrinth("packetevents", "2.14.0+spigot")
         }
@@ -84,8 +83,7 @@ tasks {
     }
 
     java {
-        // 2.1.6 Plasmo Voice requires 17+ java
-        toolchain.languageVersion.set(JavaLanguageVersion.of(17))
+        toolchain.languageVersion.set(JavaLanguageVersion.of(21))
         withSourcesJar()
     }
 
@@ -140,7 +138,7 @@ bukkit {
     load = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.PluginLoadOrder.STARTUP
     main = "${group}.DiscsPlugin"
     name = rootProject.name
-    apiVersion = "1.16"
+    apiVersion = "1.21"
     authors = listOf("KPidS", "Apehum")
 
     depend = listOf("PlasmoVoice", "packetevents", "pv-addon-lavaplayer-lib")

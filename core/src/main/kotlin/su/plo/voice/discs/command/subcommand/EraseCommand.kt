@@ -1,6 +1,7 @@
 package su.plo.voice.discs.command.subcommand
 
 import org.bukkit.Bukkit
+import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.enchantments.Enchantment
 import org.bukkit.inventory.ItemFlag
@@ -45,7 +46,7 @@ class EraseCommand : SubCommand() {
         }
 
         val item = player.inventory.itemInMainHand
-            .takeIf { (discHelper.isRecord(it) || (config.goatHorn.enabled && it.type.name == "GOAT_HORN")) && it.hasItemMeta() }
+            .takeIf { (discHelper.isRecord(it) || (config.goatHorn.enabled && it.type == Material.GOAT_HORN)) && it.hasItemMeta() }
             ?: run {
                 voicePlayer.instance.sendTranslatable("pv.addon.discs.error.erase_wrong_item")
                 return
@@ -86,7 +87,7 @@ class EraseCommand : SubCommand() {
             discHelper.showSongTooltip(item, true)
         }
 
-        if (item.type.name == "GOAT_HORN") {
+        if (item.type == Material.GOAT_HORN) {
             val pdc = item.itemMeta.persistentDataContainer
             pdc.get(AddonKeys.instrumentKey, PersistentDataType.STRING)
                 ?.let { instrument ->

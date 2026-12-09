@@ -65,10 +65,7 @@ jobs:
             purpur
             folia
           game-versions: |
-            1.16.5
-            1.17.1
-            1.18.2
-            >=1.19.2
+            >=1.21
 
       - name: Publish to GitHub
         uses: Apehum/mc-publish@master

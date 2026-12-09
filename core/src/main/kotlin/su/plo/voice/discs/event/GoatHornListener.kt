@@ -1,4 +1,4 @@
-package su.plo.voice.discs.mcver
+package su.plo.voice.discs.event
 
 import org.bukkit.Material
 import org.bukkit.event.EventHandler

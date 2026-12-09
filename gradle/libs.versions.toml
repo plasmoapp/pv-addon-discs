@@ -4,12 +4,10 @@ kotlinx = "1.7.3"
 
 koin-bom = "3.5.6"
 
-pv = "2.1.17"
+pv = "2.2.0-SNAPSHOT"
 pv-lavaplayer = "1.2.0"
 
-paper11605 = "1.16.5-R0.1-SNAPSHOT"
-paper11904 = "1.19.4-R0.1-SNAPSHOT"
-paper12006 = "1.20.6-R0.1-SNAPSHOT"
+paper12100 = "1.21-R0.1-SNAPSHOT"
 reflection-remapper = "0.1.1"
 packet-events = "2.10.0"
 log4j = "2.17.1"
@@ -29,9 +27,7 @@ koin-core = { module = "io.insert-koin:koin-core" }
 pv = { module = "su.plo.voice.server:paper", version.ref = "pv" }
 pv-lavaplayer = { module = "su.plo:pv-addon-lavaplayer-lib", version.ref = "pv-lavaplayer" }
 
-paper-v11605 = { module = "com.destroystokyo.paper:paper-api", version.ref = "paper11605" }
-paper-v11904 = { module = "io.papermc.paper:paper-api", version.ref = "paper11904" }
-paper-v12006 = { module = "io.papermc.paper:paper-api", version.ref = "paper12006" }
+paper-v12100 = { module = "io.papermc.paper:paper-api", version.ref = "paper12100" }
 reflectionremapper = { module = "xyz.jpenilla:reflection-remapper", version.ref = "reflection-remapper" }
 packetevents = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packet-events" }
 log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j" }

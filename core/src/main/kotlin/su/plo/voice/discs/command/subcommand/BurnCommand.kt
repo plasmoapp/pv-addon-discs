@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Bukkit
+import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.enchantments.Enchantment
 import org.bukkit.inventory.ItemFlag
@@ -67,7 +68,7 @@ class BurnCommand : SubCommand() {
 
     private fun checkBurnable(voicePlayer: VoicePlayer, item: ItemStack): Boolean {
 
-        if (!discHelper.isRecord(item) && !(config.goatHorn.enabled && item.type.name == "GOAT_HORN")) {
+        if (!discHelper.isRecord(item) && !(config.goatHorn.enabled && item.type == Material.GOAT_HORN)) {
             voicePlayer.instance.sendTranslatable("pv.addon.discs.error.not_a_record")
             return false
         }
@@ -125,7 +126,7 @@ class BurnCommand : SubCommand() {
 
         if (!checkBurnable(voicePlayer, item)) return@launch
 
-        val isGoatHorn = item.type.name == "GOAT_HORN"
+        val isGoatHorn = item.type == Material.GOAT_HORN
 
         if (isGoatHorn && !hornManager.canPlay(track)) {
             voicePlayer.instance.sendTranslatable(

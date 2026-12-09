@@ -3,8 +3,6 @@ package su.plo.voice.discs.event
 import kotlinx.coroutines.*
 import kotlinx.coroutines.future.await
 import net.kyori.adventure.text.TextComponent
-import org.bukkit.Bukkit
-import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -17,6 +15,7 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
+import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.world.ChunkLoadEvent
 import org.bukkit.event.world.ChunkUnloadEvent
@@ -80,8 +79,6 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
 
         if (event.action != Action.RIGHT_CLICK_BLOCK) return
 
-        if (event.player.gameMode == GameMode.ADVENTURE && Bukkit.getServer().getMinecraftVersionInt() < 12100) return
-
         val block = event.clickedBlock ?: return
 
         val jukebox = block.asJukebox() ?: return
@@ -91,9 +88,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         val item = event.item?.takeIf { it.isCustomDisc(discHelper) } ?: return
 
         val player = event.player
-            .takeIf {
-                Bukkit.getServer().getMinecraftVersionInt() < 12100 || !it.isSneaking
-            } ?: return
+            .takeIf { !it.isSneaking } ?: return
 
         val voicePlayer = player.asVoicePlayer(voiceServer) ?: return
 
@@ -143,6 +138,32 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         event.blockList()
             .filter { it.isJukebox() }
             .forEach { jobByBlock.remove(it)?.cancel(DiscEjectCause()) }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onMinecartHopperPull(event: InventoryMoveItemEvent) {
+        if (event.source.type != InventoryType.JUKEBOX) return
+        if (event.destination.holder !is HopperMinecart) return
+
+        val block = event.source.location?.block ?: return
+
+        val item = event.item
+        if (!item.isCustomDisc(discHelper)) return
+
+        jobByBlock.remove(block)?.cancel(DiscPullCause())
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onHopperInsertToJukebox(event: InventoryMoveItemEvent) {
+        if (event.destination.type != InventoryType.JUKEBOX) return
+
+        val block = event.destination.location?.block ?: return
+
+        val item = event.item
+        val identifier = item.customDiscIdentifier(discHelper) ?: return
+
+        jobByBlock.remove(block)?.cancel(DiscReplaceCause())
+        jobByBlock[block] = playTrack(identifier, block, item.itemMeta)
     }
 
     fun isPlaying(block: Block): Boolean =
@@ -256,12 +277,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
                         val jukebox = block.asJukebox() ?: return@suspendSync
 
                         jukebox.setRecord(jukebox.record)
-                        try {
-                            val startPlayingMethod = jukebox.javaClass.getMethod("startPlaying")
-                            startPlayingMethod.invoke(jukebox)
-                        } catch (_: ReflectiveOperationException) {
-                            // ignore on old mc versions
-                        }
+                        jukebox.startPlaying()
                         jukebox.update()
                     }
                     lastRecordReset = System.currentTimeMillis()
@@ -310,33 +326,4 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
                 }
             }
         }.count()
-
-    inner class HopperEventListener : Listener {
-
-        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-        fun onMinecartHopperPull(event: InventoryMoveItemEvent) {
-            if (event.source.type.name != "JUKEBOX") return
-            if (event.destination.holder !is HopperMinecart) return
-
-            val block = event.source.location?.block ?: return
-
-            val item = event.item
-            if (!item.isCustomDisc(discHelper)) return
-
-            jobByBlock.remove(block)?.cancel(DiscPullCause())
-        }
-
-        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-        fun onHopperInsertToJukebox(event: InventoryMoveItemEvent) {
-            if (event.destination.type.name != "JUKEBOX") return
-
-            val block = event.destination.location?.block ?: return
-
-            val item = event.item
-            val identifier = item.customDiscIdentifier(discHelper) ?: return
-
-            jobByBlock.remove(block)?.cancel(DiscReplaceCause())
-            jobByBlock[block] = playTrack(identifier, block, item.itemMeta)
-        }
-    }
 }

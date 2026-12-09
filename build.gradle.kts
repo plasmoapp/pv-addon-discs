@@ -18,7 +18,6 @@ allprojects {
 
         maven("https://repo.plasmoverse.com/snapshots")
         maven("https://repo.plasmoverse.com/releases")
-        maven("https://repo.plo.su")
 
         maven("https://m2.dv8tion.net/releases")
 

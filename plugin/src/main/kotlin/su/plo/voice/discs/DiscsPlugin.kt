@@ -32,6 +32,7 @@ import su.plo.voice.discs.command.subcommand.SearchCommand
 import su.plo.voice.discs.crafting.BurnableDiscCraft
 import su.plo.voice.discs.crafting.BurnableHornCraft
 import su.plo.voice.discs.event.ForbidGrindstoneListener
+import su.plo.voice.discs.event.GoatHornListener
 import su.plo.voice.discs.event.JukeboxEventListener
 import su.plo.voice.discs.item.DiscHelper
 import su.plo.voice.discs.item.GoatHornHelper
@@ -41,7 +42,6 @@ import su.plo.voice.discs.utils.LavaplayerDebugLogging
 import su.plo.voice.discs.utils.extend.debug
 import su.plo.voice.discs.utils.extend.getMinecraftVersionInt
 import su.plo.voice.discs.utils.extend.registerBukkit
-import su.plo.voice.discs.v1_19_4.GoatHornListener
 
 @Addon(
     id = "pv-addon-discs",
@@ -67,7 +67,7 @@ class DiscsPlugin : JavaPlugin() {
         } else if (mcVersion >= 12103) {
             su.plo.voice.discs.v1_21_3.DiscHelperImpl()
         } else {
-            su.plo.voice.discs.v1_19_4.DiscHelperImpl()
+            su.plo.voice.discs.v1_21.DiscHelperImpl()
         } as DiscHelper
     }
 
@@ -80,24 +80,12 @@ class DiscsPlugin : JavaPlugin() {
             su.plo.voice.discs.v1_21_5.GoatHornHelperImpl()
         } else if (mcVersion >= 12103) {
             su.plo.voice.discs.v1_21_3.GoatHornHelperImpl()
-        } else if (mcVersion >= 12006) {
-            su.plo.voice.discs.v1_20_6.GoatHornHelperImpl()
-        } else if (mcVersion >= 11902) {
-            su.plo.voice.discs.v1_19_4.GoatHornHelperImpl()
         } else {
-            throw IllegalArgumentException("Goat horns in $mcVersion is not supported!")
+            su.plo.voice.discs.v1_21.GoatHornHelperImpl()
         } as GoatHornHelper
     }
 
-    private val goatHornManager by lazy {
-        val mcVersion = Bukkit.getServer().getMinecraftVersionInt()
-
-        if (mcVersion >= 11902) {
-            GoatHornManager()
-        } else {
-            throw IllegalArgumentException("Goat horns in $mcVersion is not supported!")
-        }
-    }
+    private val goatHornManager by lazy { GoatHornManager() }
 
     private lateinit var audioPlayerManager: PlasmoAudioPlayerManager
 
@@ -137,24 +125,14 @@ class DiscsPlugin : JavaPlugin() {
         val jukeboxEventListener = JukeboxEventListener()
         server.pluginManager.registerEvents(jukeboxEventListener, this)
 
-        if (Bukkit.getServer().getMinecraftVersionInt() >= 11904) {
-            Bukkit.getServer().pluginManager.registerEvents(jukeboxEventListener.HopperEventListener(), this)
-        }
-
         server.pluginManager.registerEvents(ForbidGrindstoneListener(), this)
-
-        val hornsSupported = Bukkit.getServer().getMinecraftVersionInt() >= 11902
-        if (hornsSupported) {
-            server.pluginManager.registerEvents(GoatHornListener(), this)
-        }
+        server.pluginManager.registerEvents(GoatHornListener(), this)
 
         val handler = CommandHandler()
             .addSubCommand(::BurnCommand)
             .addSubCommand(::EraseCommand)
             .addSubCommand(::SearchCommand)
-        if (hornsSupported) {
-            handler.addSubCommand(::CancelCommand)
-        }
+            .addSubCommand(::CancelCommand)
 
         val command = getCommand("disc") ?: throw Exception("Command not found")
 
@@ -170,13 +148,8 @@ class DiscsPlugin : JavaPlugin() {
         )
 
         if (addonConfig.burnableTag.enableDefaultRecipe) {
-            BurnableDiscCraft().also { it.registerRecipes() }
-
-            val mcVersion = Bukkit.getServer().getMinecraftVersionInt()
-
-            if (mcVersion >= 11902) {
-                BurnableHornCraft().registerRecipes()
-            }
+            BurnableDiscCraft().registerRecipes()
+            BurnableHornCraft().registerRecipes()
         }
     }
 

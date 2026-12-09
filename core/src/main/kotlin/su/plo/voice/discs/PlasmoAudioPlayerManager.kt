@@ -1,6 +1,9 @@
 package su.plo.voice.discs
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import org.bukkit.plugin.java.JavaPlugin
 import org.koin.core.component.inject
 import su.plo.slib.api.logging.McLoggerFactory
@@ -45,11 +48,14 @@ import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.concurrent.fixedRateTimer
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 class PlasmoAudioPlayerManager : PluginKoinComponent {
 
     private val plugin: JavaPlugin by inject()
     private val voiceServer: PlasmoVoiceServer by inject()
+    private val scope: CoroutineScope by inject()
     private val debugLogger: DebugLogger by getter()
     private val config: AddonConfig by getter()
 
@@ -61,33 +67,38 @@ class PlasmoAudioPlayerManager : PluginKoinComponent {
     }
 
     fun startTrackJob(track: AudioTrack, source: ServerProximitySource<*>, distance: Short): Job {
-        val player = lavaPlayerManager.createPlayer()
-        player.playTrack(track)
-
         debugLogger.log("Starting track \"${source.sourceInfo.name}\" on $source")
 
-        val frameProvider = object : AudioFrameProvider {
-            override fun provide20ms(): AudioFrameResult =
-                if (
-                    track.state == AudioTrackState.FINISHED ||
-                    (track.state == AudioTrackState.INACTIVE && track.position > 0)
-                ) {
-                    AudioFrameResult.Finished
-                } else {
-                    val frame = player.provide()?.data?.let {
-                        encryption.encrypt(it)
+        val job = scope.launch {
+            val player = lavaPlayerManager.createPlayer()
+            player.playTrack(track)
+
+            val frameProvider = object : AudioFrameProvider {
+                override fun provide20ms(): AudioFrameResult =
+                    if (
+                        !this@launch.isActive ||
+                        track.state == AudioTrackState.FINISHED ||
+                        (track.state == AudioTrackState.INACTIVE && track.position > 0)
+                    ) {
+                        AudioFrameResult.Finished
+                    } else {
+                        val frame = player.provide()?.data?.let {
+                            encryption.encrypt(it)
+                        }
+
+                        AudioFrameResult.Provided(frame)
                     }
+            }
 
-                    AudioFrameResult.Provided(frame)
+            suspendCoroutine { continuation ->
+                val sender = source.createAudioSender(frameProvider, distance)
+                sender.onStop {
+                    player.destroy()
+                    source.remove()
+                    continuation.resume(Unit)
                 }
-        }
-
-        val sender = source.createAudioSender(frameProvider, distance)
-            .also { it.start() }
-        val job = sender.job ?: throw IllegalStateException("AudioSender job is not started")
-        sender.onStop {
-            player.destroy()
-            source.remove()
+                sender.start()
+            }
         }
 
         return job

@@ -26,40 +26,34 @@ class GoatHornHelperImpl : GoatHornHelper {
             )
         )
     }
-    *///?} else if >=1.20.6 {
-    /*private val emptyInstrument by lazy {
+    *///?} else {
+    private val emptyInstrument by lazy {
         ReflectionProxies.holder.direct(
             ReflectionProxies.instrument.newInstance(
                 ReflectionProxies.holder.direct(ReflectionProxies.soundEvents.empty()),
                 //? if >=1.21.3 {
-                140.0f,
-                //?} else {
-                /^140,
-                ^///?}
+                /*140.0f,
+                *///?} else {
+                140,
+                //?}
                 256f,
                 //? if >=1.21.3
-                ReflectionProxies.component.empty()
+                /*ReflectionProxies.component.empty()*/
             )
         )
     }
-    *///?}
+    //?}
 
     override fun setEmptyInstrument(item: ItemStack) {
         if (item.type != Material.GOAT_HORN) return
 
         val mcItem = ReflectionUtil.getMinecraftItemStack(item)
 
-        //? if >=1.20.6 {
-        /*ReflectionProxies.itemStack.set(
+        ReflectionProxies.itemStack.set(
             mcItem,
             ReflectionProxies.dataComponents.instrument(),
             emptyInstrument
         )
-        *///?} else {
-        val compoundTag = ReflectionProxies.itemStack.getOrCreateTag(mcItem)
-
-        ReflectionProxies.compoundTag.putString(compoundTag, "instrument", "empty")
-        //?}
     }
 
     override fun getInstrument(item: ItemStack): String {

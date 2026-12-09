@@ -1,5 +1,5 @@
 dependencies {
-    compileOnly(libs.paper.v11605)
+    compileOnly(libs.paper.v12100)
     compileOnly(libs.log4j.core)
 
     api(platform(libs.koin.bom))
@@ -8,5 +8,5 @@ dependencies {
 }
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(17))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 }
