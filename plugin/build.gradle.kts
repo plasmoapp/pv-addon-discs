@@ -54,6 +54,8 @@ tasks {
         archiveClassifier.set("")
         archiveAppendix.set("")
 
+        manifest.attributes("paperweight-mappings-namespace" to "mojang")
+
         listOf(
             "co.touchlab",
             "org.koin",
