@@ -230,22 +230,9 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
             ?.content()
             ?: track.info.title
 
-        val world = voiceServer.minecraftServer.getWorld(block.world)
-
-        val (distance, sourceY) = voiceServer.minecraftServer.suspendSync(block.location) {
-            val topBlock = if (jukeboxHelper.isPlaylistMode(block)) block.getRelative(BlockFace.UP) else block
-            trackDistance(block) to topBlock.boundingBox.maxY + 0.5
+        val (distance, sourcePosition) = voiceServer.minecraftServer.suspendSync(block.location) {
+            trackDistance(block) to sourcePosition(block)
         }
-
-        val pos = ServerPos3d(
-            world,
-            block.x.toDouble() + 0.5,
-            sourceY,
-            block.z.toDouble() + 0.5
-        )
-
-        val source = sourceLine.createStaticSource(pos, !config.monoSources)
-        source.setName(trackName)
 
         val actionbarMessage = McTextComponent.translatable(
             "pv.addon.discs.actionbar.playing", trackName
@@ -254,7 +241,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         // todo: visualize distance to who?
         if (config.distance.visualizeDistance) {
             voicePlayer?.visualizeDistance(
-                pos.toPosition(),
+                sourcePosition.toPosition(),
                 distance.toInt(),
                 0xf1c40f
             )
@@ -264,6 +251,9 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         voiceServer.minecraftServer.suspendSync(block.location) { block.world.getNearbyPlayers(block.location, distance.toDouble()) }
             .map { it.asVoicePlayer(voiceServer) }
             .forEach { it?.sendAnimatedActionBar(actionbarMessage) }
+
+        val source = sourceLine.createStaticSource(sourcePosition, !config.monoSources)
+        source.setName(trackName)
 
         val job = audioPlayerManager.startTrackJob(track, source, distance)
         try {
@@ -277,15 +267,17 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
 
                 // Check if jukebox still exists every 3 seconds
                 if (timeSinceExistenceCheck >= 3_000L) {
-                    val stillExists = voiceServer.minecraftServer.suspendSync(block.location) {
-                        block.type == Material.JUKEBOX
+                    val position = voiceServer.minecraftServer.suspendSync(block.location) {
+                        if (block.type == Material.JUKEBOX) sourcePosition(block) else null
                     }
 
-                    if (!stillExists) {
+                    if (position == null) {
                         debugLogger.log("Jukebox at ${block.location} no longer exists, stopping playback")
                         cancel(DiscEjectCause())
                         return@launch
                     }
+
+                    if (position.y != source.position.y) source.position = position
 
                     lastExistenceCheck = System.currentTimeMillis()
                 }
@@ -349,6 +341,17 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         if (block.world.getNearbyPlayers(block.location, distance).isEmpty()) return
 
         jobByBlock[block] = playTrack(identifier, block, record.itemMeta)
+    }
+
+    private fun sourcePosition(block: Block): ServerPos3d {
+        val topBlock = if (jukeboxHelper.isPlaylistMode(block)) block.getRelative(BlockFace.UP) else block
+
+        return ServerPos3d(
+            voiceServer.minecraftServer.getWorld(block.world),
+            block.x.toDouble() + 0.5,
+            topBlock.boundingBox.maxY + 0.5,
+            block.z.toDouble() + 0.5
+        )
     }
 
     private fun trackDistance(block: Block): Short =
