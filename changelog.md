@@ -1,3 +1,6 @@
-- Dropped support for Minecraft versions below `1.21`.
-- Added support for `26.4` jukebox playlists.
-- Added `/disc reload` command to reload the addon config without `/vreload`.
+- Fixed `/disc burn` not working with goat horns on `26.4`.
+  - Goat horns burned on `26.4` with `1.3.0` may still play the vanilla sound, burn them again to fix it.
+- Fixed discs going silent when `EntityExplodeEvent` or `BlockBreakEvent` is canceled for the jukebox. [#139](https://github.com/plasmoapp/pv-addon-discs/pull/139)
+- Fixed `/disc reload` leaving old YouTube sign-in checks running in the background. [#140](https://github.com/plasmoapp/pv-addon-discs/pull/140)
+- Fixed vanilla disc music starting after the disc was already removed or replaced on `26.4`. [#141](https://github.com/plasmoapp/pv-addon-discs/pull/141)
+- Fixed jukeboxes getting stuck and ignoring the next disc on `26.4` after a track failed to load. [#142](https://github.com/plasmoapp/pv-addon-discs/pull/142)
