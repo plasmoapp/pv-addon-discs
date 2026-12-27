@@ -5,6 +5,9 @@ import com.github.retrooper.packetevents.event.PacketSendEvent
 import com.github.retrooper.packetevents.protocol.packettype.PacketType
 import com.github.retrooper.packetevents.util.Vector3i
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEffect
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.block.Block
@@ -16,29 +19,45 @@ import su.plo.voice.discs.event.JukeboxEventListener
 import su.plo.voice.discs.item.DiscHelper
 import su.plo.voice.discs.utils.PluginKoinComponent
 import su.plo.voice.discs.utils.extend.isCustomDisc
-import su.plo.voice.discs.utils.extend.runSync
+import su.plo.voice.discs.utils.extend.suspendSync
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class CancelJukeboxPlayEvent(
     private val jukeboxes: JukeboxEventListener,
 ) : PacketListener, PluginKoinComponent {
 
+    private data class Key(val viewer: UUID, val position: Vector3i)
+    private val pending = ConcurrentHashMap<Key, WrapperPlayServerEffect>()
+
+    private val scope: CoroutineScope by inject()
     private val voiceServer: PlasmoVoiceServer by inject()
     private val discHelper: DiscHelper by inject()
     private val jukeboxHelper: JukeboxHelper by inject()
 
     override fun onPacketSend(event: PacketSendEvent) {
-        if (event.packetType != PacketType.Play.Server.EFFECT) return
+        if (event.packetType != PacketType.Play.Server.EFFECT || event.isCancelled) return
 
         val packet = WrapperPlayServerEffect(event)
 
         // https://minecraft.wiki/w/Java_Edition_protocol#World_Event
         // 1010: Play record
-        if (packet.type != 1010) return
+        // 1011: Stop record
+        if (packet.type != 1010 && packet.type != 1011) return
+        if (packet.type == 1011 && !jukeboxHelper.supportsPlaylists) return
 
-        val player = Bukkit.getPlayer(event.user.uuid) ?: return
+        val user = event.user
+        val key = Key(user.uuid ?: return, packet.position)
+        if (packet.type == 1011) {
+            pending.remove(key)
+            return
+        }
+
+        val player = Bukkit.getPlayer(key.viewer) ?: return
         val block = packet.position.toBlock(player.world)
 
         if (jukeboxes.isPlaying(block)) {
+            pending.remove(key)
             event.isCancelled = true
             return
         }
@@ -51,16 +70,25 @@ class CancelJukeboxPlayEvent(
         // GenericGameEvent fires too late
         event.isCancelled = true
 
-        val user = event.user
         val newPacket = WrapperPlayServerEffect(packet.type, packet.position, packet.data, packet.isGlobalEvent)
-        voiceServer.minecraftServer.runSync(block.location) {
-            if (isCustomDiscInPlaylist(block)) return@runSync
-            user.sendPacketSilently(newPacket)
+        pending[key] = newPacket
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                voiceServer.minecraftServer.suspendSync(block.location) {
+                    if (!player.isOnline || player.world != block.world) return@suspendSync
+                    if (!block.world.isChunkLoaded(block.x shr 4, block.z shr 4)) return@suspendSync
+                    if (isCustomDiscInPlaylist(block)) return@suspendSync
+
+                    // A stop or a newer play can arrive while the block check is queued.
+                    if (pending.remove(key, newPacket)) user.sendPacketSilently(newPacket)
+                }
+            } finally {
+                pending.remove(key, newPacket)
+            }
         }
     }
 
     private fun isCustomDiscInPlaylist(block: Block): Boolean {
-        if (!block.world.isChunkLoaded(block.x shr 4, block.z shr 4)) return false
         if (!jukeboxHelper.isPlaylistMode(block)) return false
 
         val jukebox = block.getState(false) as? Jukebox ?: return false
