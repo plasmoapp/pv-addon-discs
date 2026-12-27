@@ -45,6 +45,7 @@ import su.plo.voice.lavaplayer.libs.org.apache.http.impl.client.HttpClientBuilde
 import java.io.File
 import java.net.URI
 import java.nio.file.Path
+import java.util.Timer
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.concurrent.fixedRateTimer
@@ -62,7 +63,15 @@ class PlasmoAudioPlayerManager : PluginKoinComponent {
     private val lavaPlayerManager: AudioPlayerManager = DefaultAudioPlayerManager()
     private val encryption = voiceServer.defaultEncryption
 
+    private var closed = false
+    private var tokenTimer: Timer? = null
+
     fun shutdown() {
+        synchronized(this) {
+            closed = true
+            tokenTimer?.cancel()
+            tokenTimer = null
+        }
         lavaPlayerManager.shutdown()
     }
 
@@ -207,19 +216,26 @@ class PlasmoAudioPlayerManager : PluginKoinComponent {
             }
     }
 
+    @Synchronized
     private fun listenForTokenChange(youtubeSourceManager: YoutubeAudioSourceManager) {
+        if (closed || tokenTimer != null) return
+
         val currentToken = youtubeSourceManager.oauth2RefreshToken
-        fixedRateTimer(
+        tokenTimer = fixedRateTimer(
             "[pv-addon-discs] [youtube-refresh-token-listener]",
             true,
             5000L,
             5000L,
         ) {
-            val newToken = youtubeSourceManager.oauth2RefreshToken ?: return@fixedRateTimer
-            if (currentToken == newToken) return@fixedRateTimer
+            synchronized(this@PlasmoAudioPlayerManager) {
+                if (closed) return@fixedRateTimer
+                val newToken = youtubeSourceManager.oauth2RefreshToken ?: return@fixedRateTimer
+                if (currentToken == newToken) return@fixedRateTimer
 
-            saveToken()
-            cancel()
+                saveToken()
+                tokenTimer?.cancel()
+                tokenTimer = null
+            }
         }
     }
 
