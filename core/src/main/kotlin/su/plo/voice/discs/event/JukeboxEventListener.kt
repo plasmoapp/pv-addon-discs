@@ -140,7 +140,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
             ?.cancel(DiscEjectCause())
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onJukeboxExplode(event: EntityExplodeEvent) {
         event.blockList()
             .filter { it.isJukebox() }
