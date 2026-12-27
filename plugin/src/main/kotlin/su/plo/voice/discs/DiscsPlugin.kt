@@ -76,7 +76,9 @@ class DiscsPlugin : JavaPlugin() {
     private val goatHornHelper: GoatHornHelper by lazy {
         val mcVersion = Bukkit.getServer().getMinecraftVersionInt()
 
-        if (mcVersion >= 260300) {
+        if (mcVersion >= 260400) {
+            su.plo.voice.discs.v26_4.GoatHornHelperImpl()
+        } else if (mcVersion >= 260300) {
             su.plo.voice.discs.v26_3.GoatHornHelperImpl()
         } else if (mcVersion >= 12105) {
             su.plo.voice.discs.v1_21_5.GoatHornHelperImpl()

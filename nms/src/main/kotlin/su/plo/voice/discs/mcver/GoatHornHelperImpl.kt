@@ -11,12 +11,22 @@ import su.plo.voice.discs.utils.ReflectionUtil
 
 class GoatHornHelperImpl : GoatHornHelper {
 
+    private val emptySound by lazy {
+        //? if >=26.4 {
+        /*ReflectionProxies.soundEvent.createVariableRangeEvent(
+            ReflectionProxies.identifier.fromNamespaceAndPath("pv-addon-discs", "empty")
+        )
+        *///?} else {
+        ReflectionProxies.soundEvents.empty()
+        //?}
+    }
+
     //? if >=1.21.5 {
     /*private val emptyInstrument by lazy {
         ReflectionProxies.instrumentComponent.newInstance(
             ReflectionProxies.holder.direct(
                 ReflectionProxies.instrument.newInstance(
-                    ReflectionProxies.holder.direct(ReflectionProxies.soundEvents.empty()),
+                    ReflectionProxies.holder.direct(emptySound),
                     140.0f,
                     256f,
                     //? if >=26.3
@@ -30,7 +40,7 @@ class GoatHornHelperImpl : GoatHornHelper {
     private val emptyInstrument by lazy {
         ReflectionProxies.holder.direct(
             ReflectionProxies.instrument.newInstance(
-                ReflectionProxies.holder.direct(ReflectionProxies.soundEvents.empty()),
+                ReflectionProxies.holder.direct(emptySound),
                 //? if >=1.21.3 {
                 /*140.0f,
                 *///?} else {

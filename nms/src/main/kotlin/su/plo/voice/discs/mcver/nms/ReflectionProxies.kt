@@ -8,7 +8,12 @@ object ReflectionProxies {
     val itemStack: ItemStackProxy
     val holder: HolderProxy
     val instrument: InstrumentProxy
+    //? if >=26.4 {
+    /*val identifier: IdentifierProxy
+    val soundEvent: SoundEventProxy
+    *///?} else {
     val soundEvents: SoundEventsProxy
+    //?}
     val dataComponents: DataComponentsProxy
 
     //? if >=1.21.3
@@ -24,7 +29,12 @@ object ReflectionProxies {
         itemStack = proxyFactory.reflectionProxy(ItemStackProxy::class.java)
         holder = proxyFactory.reflectionProxy(HolderProxy::class.java)
         instrument = proxyFactory.reflectionProxy(InstrumentProxy::class.java)
+        //? if >=26.4 {
+        /*identifier = proxyFactory.reflectionProxy(IdentifierProxy::class.java)
+        soundEvent = proxyFactory.reflectionProxy(SoundEventProxy::class.java)
+        *///?} else {
         soundEvents = proxyFactory.reflectionProxy(SoundEventsProxy::class.java)
+        //?}
         dataComponents = proxyFactory.reflectionProxy(DataComponentsProxy::class.java)
 
         //? if >=1.21.3
