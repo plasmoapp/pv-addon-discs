@@ -131,7 +131,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         jobByBlock.remove(block)?.cancel(DiscEjectCause())
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onJukeboxBreak(event: BlockBreakEvent) {
         event.block
             .takeIf { it.isJukebox() }
