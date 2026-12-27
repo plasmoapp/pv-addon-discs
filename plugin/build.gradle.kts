@@ -71,7 +71,7 @@ tasks {
         javaLauncher = project.javaToolchains.launcherFor {
             languageVersion = JavaLanguageVersion.of(25)
         }
-        minecraftVersion("26.4")
+        minecraftVersion("26.4.1")
 
         downloadPlugins {
             modrinth("plasmo-voice", "paper-${libs.versions.pv.asProvider().get()}")
