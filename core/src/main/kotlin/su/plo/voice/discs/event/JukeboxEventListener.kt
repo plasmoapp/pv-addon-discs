@@ -57,6 +57,8 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
     private val jukeboxHelper: JukeboxHelper by inject()
 
     private val jobByBlock: MutableMap<Block, Job> = ConcurrentHashMap()
+    // JUKEBOX_PLAY repeats while the same record is in the playlist.
+    private val skippedPlaylistTracks = ConcurrentHashMap<Block, String>()
 
     @EventHandler
     fun onChunkLoad(event: ChunkLoadEvent): Unit {
@@ -74,6 +76,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
     fun onChunkUnload(event: ChunkUnloadEvent) {
         val chunk = event.chunk
 
+        skippedPlaylistTracks.keys.removeIf { it.inChunk(chunk) }
         jobByBlock.keys
             .filter { it.inChunk(chunk) }
             .forEach {
@@ -108,8 +111,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
                 .withStyle(McTextStyle.YELLOW)
         )
 
-        jobByBlock[block]?.cancel(DiscReplaceCause())
-        jobByBlock[block] = playTrack(identifier, block, item.itemMeta, voicePlayer)
+        playTrack(identifier, block, item.itemMeta, voicePlayer)
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -169,8 +171,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         val item = event.item
         val identifier = item.customDiscIdentifier(discHelper) ?: return
 
-        jobByBlock.remove(block)?.cancel(DiscReplaceCause())
-        jobByBlock[block] = playTrack(identifier, block, item.itemMeta)
+        playTrack(identifier, block, item.itemMeta)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -179,6 +180,7 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         if (gameEvent != GameEvent.JUKEBOX_PLAY && gameEvent != GameEvent.JUKEBOX_STOP_PLAY) return
 
         val block = event.location.block
+        if (gameEvent == GameEvent.JUKEBOX_STOP_PLAY) skippedPlaylistTracks.remove(block)
         if (!jukeboxHelper.isPlaylistMode(block)) return
 
         if (gameEvent == GameEvent.JUKEBOX_PLAY) {
@@ -196,10 +198,12 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
         block: Block,
         itemMeta: ItemMeta?,
         voicePlayer: VoicePlayer? = null,
-    ): Job = scope.launch {
+    ): Job = scope.launch(start = CoroutineStart.LAZY) {
 
         val track = try {
             audioPlayerManager.getTrack(identifier).await()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // todo: send error to who?
             voicePlayer?.instance?.sendActionBar(
@@ -213,15 +217,25 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
             debugLogger.log("Failed to load track", e)
 
             voiceServer.minecraftServer.suspendSync(block.location) {
-                if (jukeboxHelper.isPlaylistMode(block)) return@suspendSync
-                block.asJukebox()?.eject()
+                if (jobByBlock[block] !== this@launch) return@suspendSync
+                if (jukeboxHelper.isPlaylistMode(block)) {
+                    skippedPlaylistTracks[block] = identifier
+                } else {
+                    block.asJukebox()?.eject()
+                }
             }
             return@launch
         }
 
-        if (!voiceServer.minecraftServer.suspendSync(block.location) {
-            PlayTrackFromDiscEvent(voicePlayer, track, block).callEvent()
-        }) return@launch
+        val allowed = voiceServer.minecraftServer.suspendSync(block.location) {
+            if (jobByBlock[block] !== this@launch) return@suspendSync false
+            val accepted = PlayTrackFromDiscEvent(voicePlayer, track, block).callEvent()
+            if (!accepted && jobByBlock[block] === this@launch && jukeboxHelper.isPlaylistMode(block)) {
+                skippedPlaylistTracks[block] = identifier
+            }
+            accepted
+        }
+        if (!allowed) return@launch
 
         val trackName = itemMeta
             ?.lore()
@@ -321,14 +335,15 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
                         jukebox.stopPlayingWithUpdate()
                     }
                 }
-
-                voiceServer.minecraftServer.suspendSync(block.location) {
-                    val currentJob = jobByBlock[block] ?: return@suspendSync
-                    if (currentJob != this@launch) return@suspendSync
-                    jobByBlock.remove(block)
-                }
             }
         }
+    }.also { playback ->
+        // Publish the job before it can finish, even when the lookup fails immediately.
+        skippedPlaylistTracks.remove(block)
+        val previous = jobByBlock.put(block, playback)
+        playback.invokeOnCompletion { jobByBlock.remove(block, playback) }
+        previous?.cancel(DiscReplaceCause())
+        playback.start()
     }
 
     private fun onPlaylistSongPlaying(block: Block) {
@@ -336,11 +351,12 @@ class JukeboxEventListener : Listener, PluginKoinComponent {
 
         val record = (block.getState(false) as? Jukebox)?.record ?: return
         val identifier = record.customDiscIdentifier(discHelper) ?: return
+        if (skippedPlaylistTracks[block] == identifier) return
 
         val distance = trackDistance(block).toDouble()
         if (block.world.getNearbyPlayers(block.location, distance).isEmpty()) return
 
-        jobByBlock[block] = playTrack(identifier, block, record.itemMeta)
+        playTrack(identifier, block, record.itemMeta)
     }
 
     private fun sourcePosition(block: Block): ServerPos3d {
